@@ -22,21 +22,22 @@ for (const f of fs.readdirSync(DIST)) {
 
 const bundlePath = path.join(DIST, 'bundle.js');
 execSync(
-  `npx --yes esbuild@0.23.1 src/main.js --bundle --format=esm --target=es2020 --minify=false --charset=utf8 --outfile="${bundlePath}"`,
+  `npx --yes esbuild@0.23.1 src/main.js --bundle --format=iife --target=es2020 --minify=false --charset=utf8 --outfile="${bundlePath}"`,
   { cwd: ROOT, stdio: 'inherit' },
 );
 const bundle = fs.readFileSync(bundlePath, 'utf8');
+const safeBundle = bundle.replace(/<\/script/gi, '<\\/script');
 
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'src/ugc/style.css'), 'utf8');
 const campaign = fs.readFileSync(path.join(ROOT, 'assets/campaign.level.json'), 'utf8');
 
-// 1) 多文件版
+// 1) 多文件版（GitHub Pages / Cloudflare Pages / 静态托管）
 const multi = html
   .replace('<link rel="stylesheet" href="./src/ugc/style.css" />', `<style>\n${css}\n</style>`)
   .replace(
     '<script type="module" src="./src/main.js"></script>',
-    `<script>window.__CAMPAIGN_TEMPLATE__ = ${campaign};</script>\n    <script type="module" src="./bundle.js"></script>`,
+    `<script>window.__CAMPAIGN_TEMPLATE__ = ${campaign};</script>\n    <script src="./bundle.js" defer></script>`,
   );
 fs.writeFileSync(path.join(DIST, 'index.html'), multi, 'utf8');
 
@@ -54,7 +55,7 @@ for (const sub of ['audio', 'art']) {
   }
 }
 
-// 2) 单文件便携版
+// 2) 零门槛单文件便携版（file:// 直接双击畅玩，CSS / JS / 战役模板 / PNG 图集全内联）
 const artDir = path.join(ROOT, 'assets/art');
 const embed = {};
 if (fs.existsSync(artDir)) {
@@ -68,14 +69,15 @@ const embedScript = `<script>window.__ART_EMBED__ = ${JSON.stringify(embed)};</s
 
 const single = html
   .replace('<link rel="stylesheet" href="./src/ugc/style.css" />', `<style>\n${css}\n</style>`)
+  .replace('<script type="module" src="./src/main.js"></script>', '')
   .replace(
-    '<script type="module" src="./src/main.js"></script>',
-    `<script>window.__CAMPAIGN_TEMPLATE__ = ${campaign};</script>\n    ${embedScript}\n    <script type="module">\n${bundle}\n    </script>`,
+    '<canvas id="game"></canvas>',
+    `<canvas id="game"></canvas>\n    <script>window.__CAMPAIGN_TEMPLATE__ = ${campaign};</script>\n    ${embedScript}\n    <script>\n${safeBundle}\n    </script>`,
   );
-const singlePath = path.join(DIST, '苍穹碎章.html');
+const singlePath = path.join(DIST, '苍穹碎章_零门槛试玩.html');
 fs.writeFileSync(singlePath, single, 'utf8');
 
 const kb = (f) => (fs.statSync(f).size / 1024).toFixed(0) + ' KB';
-console.log('dist/index.html   ', kb(path.join(DIST, 'index.html')));
-console.log('dist/bundle.js    ', kb(bundlePath));
-console.log('dist/苍穹碎章.html ', kb(singlePath));
+console.log('dist/index.html              ', kb(path.join(DIST, 'index.html')));
+console.log('dist/bundle.js               ', kb(bundlePath));
+console.log('dist/苍穹碎章_零门槛试玩.html ', kb(singlePath));

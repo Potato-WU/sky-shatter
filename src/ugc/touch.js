@@ -110,6 +110,7 @@ export function installTouchControls({ onWorkshop } = {}) {
       <h3>请横屏游玩</h3>
       <p>这个游戏是横版关卡，竖屏会把画面压成一条。<br>把手机横过来，或者点下面按钮进全屏横屏。</p>
       <button id="ugc-rotate-go">进入横屏</button>
+      <button id="ugc-rotate-skip" style="margin-top:0;background:transparent;color:#9df0c2;border:1px solid rgba(157,240,194,.35);font-weight:500;font-size:12.5px;padding:7px 16px">仍然竖屏继续试玩</button>
       <span class="tiny">iPhone 需手动旋转；安卓/Chrome 可直接锁定</span>
     </div>`;
 
@@ -117,11 +118,17 @@ export function installTouchControls({ onWorkshop } = {}) {
   document.body.append(root, rotate);
 
   // 横竖屏判定
+  let bypassPortrait = false;
   const isPortrait = () => window.matchMedia('(orientation: portrait)').matches || innerHeight > innerWidth;
-  const sync = () => document.body.classList.toggle('ugc-portrait', isPortrait());
+  const sync = () => document.body.classList.toggle('ugc-portrait', !bypassPortrait && isPortrait());
   sync();
   addEventListener('resize', sync);
   addEventListener('orientationchange', () => setTimeout(sync, 120));
+
+  rotate.querySelector('#ugc-rotate-skip').addEventListener('click', () => {
+    bypassPortrait = true;
+    document.body.classList.remove('ugc-portrait');
+  });
 
   rotate.querySelector('#ugc-rotate-go').addEventListener('click', async () => {
     try {

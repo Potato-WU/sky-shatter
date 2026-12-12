@@ -2,6 +2,7 @@
 import './core/game.js';
 import { createUGC } from './ugc/ui.js';
 import { installTouchControls } from './ugc/touch.js';
+import { installQuickPlay } from './ugc/quickplay.js';
 import { loadArt } from './art/assets.js';
 import { initBGM, playBGM } from './audio/bgm.js';
 import { BUILTIN_LEVELS } from './content/levels.js';
@@ -23,6 +24,7 @@ function boot() {
     initBGM();
     AUDIO.setBgmVolume(Number(localStorage.getItem('hk.audio.vol') ?? '100') / 100);
     window.__TOUCH__ = installTouchControls({ onWorkshop: () => window.__UGC__.openWorkshop() });
+    window.__QUICKPLAY__ = installQuickPlay();
     // 触屏设备上隐藏键盘提示（右侧那一列），改成触屏按键
     if (window.__TOUCH__?.enabled) window.HK.game().showKeys = false;
     console.log('[hollow-mario] 苔灯工坊 ready · window.__UGC__');

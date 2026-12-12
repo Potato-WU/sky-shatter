@@ -22,6 +22,9 @@ function ensure(src) {
     el.loop = true;
     el.preload = 'auto';
     el.volume = 0;
+    el.addEventListener('error', () => {
+      /* 离线单文件模式下可能无外部 audio 文件，静默降级 */
+    });
   }
   if (!el.src.endsWith(src)) el.src = src;
   return el;
@@ -40,6 +43,9 @@ function fadeTo(target, ms = 900) {
 }
 
 export function playBGM(theme = 'forest') {
+  if (typeof location !== 'undefined' && location.protocol === 'file:' && !window.__AUDIO_EMBED__) {
+    return;
+  }
   const t = TRACKS[theme] || TRACKS.forest;
   current = theme;
   const a = ensure(t.src);
